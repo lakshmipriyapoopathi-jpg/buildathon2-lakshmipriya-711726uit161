@@ -1,40 +1,51 @@
-"""
-🟡 MEDIUM · Exercise F2: Square of a number
-Task: visiting /square/7 shows "7 × 7 = 49". Any number should work: /square/12 shows 144.
-
-There is NO solution for this one: you write it. The starter code below already runs:
-the home page works, but its link gives "404 Not Found" until you finish TODO 1 and 2.
-
-Run it (terminal in the practice/flask/f2_square folder):
-    python app.py
-Then open http://127.0.0.1:8000 . Save the file and refresh the browser after each TODO.
-
-Stuck? Ask your AI tutor: "I'm on TODO 1 of practice F2. Give me one hint, not the answer."
-"""
-from flask import Flask
+import math
+from flask import Flask, request
 
 app = Flask(__name__)
 
 
+def parse_number(text):
+    """Turn text into an int or float, or return None if it isn't a number."""
+    text = text.strip()
+    try:
+        return int(text)          # keeps big whole numbers exact
+    except ValueError:
+        pass
+    try:
+        x = float(text)
+    except ValueError:
+        return None
+    return x if math.isfinite(x) else None
+
+
 @app.route("/")
 def home():
-    return "<h1>Home</h1><a href='/square/7'>Square of 7</a>"
+    return """
+        <h1>Square a number</h1>
+        <form action="/square" method="get">
+            <input type="number" name="n" step="any" placeholder="Enter any number" required>
+            <button type="submit">Square it</button>
+        </form>
+    """
 
 
-# TODO 1: add a route for URLs like /square/7
-#   Hint: a route with a variable part looks like @app.route("/hello/<name>").
-#         Use <int:n> instead of <name>: the int: turns the URL text into a number.
+@app.route("/square")
+@app.route("/square/<text>")
+def square(text=None):
+    # Value comes from the form (?n=...) or from the URL (/square/7)
+    if text is None:
+        text = request.args.get("n", "")
 
-# TODO 2: right below the route, write the function: def square(n):
-#   Hint: return an f-string, for example f"<h1>{n} × {n} = ...</h1>"
-#         Python multiplies with *
+    n = parse_number(text)
+    if n is None:
+        return f"<h1>'{text}' is not a number</h1><a href='/'>Try again</a>"
 
-# TODO 3: add a link back to the home page in the square page.
-#   Hint: <a href='/'>Home</a>
+    result = n * n
+    if isinstance(result, float):
+        result = round(result, 10)   # hides float noise like 0.010000000000000002
 
-# TODO 4 (extra): add /cube/<int:n> that shows n × n × n.
-#   Then try /square/hello in the browser. What happens, and why?
+    return f"<h1>{n} × {n} = {result}</h1><a href='/'>Home</a>"
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8000)
+    app.run(debug=True, port=8000)git add .
